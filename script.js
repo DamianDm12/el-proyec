@@ -42,6 +42,7 @@ let indiceFaltanteActual = 0;
 let bienvenidaSonada = false;
 let cuentosCompletados = 0;
 
+// --- CONFIGURACIÓN DE VOZ ---
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const recognition = SpeechRecognition ? new SpeechRecognition() : null;
 
@@ -49,6 +50,7 @@ if (recognition) {
     recognition.lang = 'es-ES';
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
+    recognition.continuous = false;
 }
 
 function hablar(key, isCuento = false) {
@@ -56,7 +58,7 @@ function hablar(key, isCuento = false) {
     if (nombreArchivo) {
         const rutaAudio = `audios/${nombreArchivo}`;
         const audio = new Audio(rutaAudio);
-        audio.play().catch(e => console.log("Audio en espera..."));
+        audio.play().catch(e => console.log("Audio en espera de interacción..."));
         return audio;
     }
     return null;
@@ -65,8 +67,7 @@ function hablar(key, isCuento = false) {
 function leerTexto(texto) {
     const mensaje = new SpeechSynthesisUtterance(texto);
     mensaje.lang = 'es-ES'; 
-    mensaje.rate = 1.4; 
-    mensaje.pitch = 1.1;
+    mensaje.rate = 1.2; 
     window.speechSynthesis.speak(mensaje);
 }
 
@@ -87,26 +88,42 @@ function startGame() {
 }
 
 function iniciarReconocimientoVoz() {
-    if (!recognition) return alert("Navegador no compatible.");
+    if (!recognition) return alert("Navegador no compatible. Usa Chrome o Edge.");
+    
     const micBtn = document.getElementById('mic-btn');
+    
+    try { recognition.stop(); } catch(e) {}
+
     micBtn.innerText = "🔴 Escuchando...";
     micBtn.style.background = "#ff7675";
+    
     recognition.start();
 
-    recognition.onresult = (event) => {
-        let transcripcion = event.results[0][0].transcript.toLowerCase().trim();
+    recognition.onerror = (event) => {
+        console.error("Error de voz:", event.error);
         micBtn.innerText = "🎙️ Responder con Voz";
         micBtn.style.background = "#00b894";
         
-        const numerosTexto = { "uno": "1", "dos": "2", "tres": "3", "cuatro": "4", "cinco": "5", "seis": "6", "siete": "7", "ocho": "8", "nueve": "9", "diez": "10", "once": "11", "doce": "12", "trece": "13", "catorce": "14", "quince": "15", "dieciséis": "16", "diecisiete": "17", "dieciocho": "18", "diecinueve": "19", "veinte": "20", "veintiuno": "21", "veintidós": "22", "veintitrés": "23", "veinticuatro": "24", "veinticinco": "25", "veintiséis": "26", "veintisiete": "27", "veintiocho": "28", "veintinueve": "29", "treinta": "30" };
+        if(event.error === 'not-allowed') {
+            alert("Bloqueo detectado: Revisa los permisos en el candado de la barra de direcciones y la privacidad de Windows.");
+        }
+    };
+
+    recognition.onresult = (event) => {
+        let transcripcion = event.results[0][0].transcript.toLowerCase().trim();
+        console.log("Escuchado:", transcripcion);
+        
+        const numerosTexto = { "uno": "1", "dos": "2", "tres": "3", "cuatro": "4", "cinco": "5", "seis": "6", "siete": "7", "ocho": "8", "nueve": "9", "diez": "10", "once": "11", "doce": "12", "trece": "13", "catorce": "14", "quince": "15", "veinte": "20", "treinta": "30" };
         if(numerosTexto[transcripcion]) transcripcion = numerosTexto[transcripcion];
 
         const botones = document.querySelectorAll('#options button');
         botones.forEach(b => {
-            if (b.innerText.toLowerCase().trim() === transcripcion || transcripcion.includes(b.innerText.toLowerCase().trim())) b.click();
+            let textoBoton = b.innerText.toLowerCase().trim();
+            if (textoBoton === transcripcion || transcripcion.includes(textoBoton)) b.click();
         });
     };
-    recognition.onerror = () => {
+
+    recognition.onend = () => {
         micBtn.innerText = "🎙️ Responder con Voz";
         micBtn.style.background = "#00b894";
     };
@@ -194,22 +211,6 @@ function updateGame() {
     }
 }
 
-function avanzarCuento() {
-    cuentosCompletados++;
-    hablar("exito_general");
-    
-    if (cuentosCompletados < 2) {
-        const modal = document.getElementById('modal-feedback');
-        const txt = document.getElementById('modal-text');
-        const img = document.getElementById('modal-img');
-        img.src = "gano.jpg";
-        txt.innerText = "¡MUY BIEN! AHORA OTRO MÁS";
-        modal.classList.remove('hidden');
-    } else {
-        finishGame();
-    }
-}
-
 function checkAnswer(isCorrect, elegido, correcto) {
     const modal = document.getElementById('modal-feedback');
     const img = document.getElementById('modal-img');
@@ -232,10 +233,21 @@ function checkAnswer(isCorrect, elegido, correcto) {
         
         let audioTryAgain = hablar("error_general");
         if (audioTryAgain) {
-            audioTryAgain.onended = () => {
-                leerTexto("La respuesta era " + correcto);
-            };
+            audioTryAgain.onended = () => leerTexto("La respuesta era " + correcto);
         }
+    }
+}
+
+function avanzarCuento() {
+    cuentosCompletados++;
+    hablar("exito_general");
+    if (cuentosCompletados < 2) {
+        const modal = document.getElementById('modal-feedback');
+        document.getElementById('modal-img').src = "gano.jpg";
+        document.getElementById('modal-text').innerText = "¡MUY BIEN! AHORA OTRO MÁS";
+        modal.classList.remove('hidden');
+    } else {
+        finishGame();
     }
 }
 
@@ -268,7 +280,7 @@ function finishGame() {
     img.classList.add('hidden'); video.classList.remove('hidden');
     document.getElementById('modal-text').innerText = "¡ERES UN CAMPEÓN!";
     btn.innerText = "Reiniciar Juego";
-    btn.onclick = () => { location.reload(); };
+    btn.onclick = () => location.reload();
     modal.classList.remove('hidden');
     video.load(); video.play();
 }
