@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Juego del Jardín 🌸</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <video autoplay muted loop id="bg-video">
+        <source src="video2.mp4" type="video/mp4">
+    </video>
+
+    <div class="main-container">
+        <div id="setup-screen" class="card setup-card">
+            <div class="login-content">
+                <h1 class="title-main">Bienvenidos</h1>
+                <h2 class="subtitle-magic">Mundo Mágico 🌸</h2>
+                <div class="input-group">
+                    <input type="text" id="userName" placeholder="Tu nombre aquí...">
+                </div>
+            </div>
+            <button class="btn-start-big" onclick="startGame()">¡Comenzar!</button>
+        </div>
+
+        <div id="game-screen" class="card hidden">
+            <div class="header-controls">
+                <button class="skip-btn" onclick="saltarNivel()">⏭️ Saltar</button>
+                <div id="lives-container" class="lives">❤️❤️❤️❤️❤️</div>
+            </div>
+            
+            <div id="thinking-container" class="character-box">
+                <img src="pensando.png" alt="Personaje" class="char-img-small">
+            </div>
+
+            <h2 id="questionText"></h2>
+            
+            <div id="number-sequence" class="sequence-display hidden"></div>
+
+            <div id="grid-level" class="grid-container hidden">
+                <div id="number-grid" class="number-grid-30"></div>
+            </div>
+
+            <div id="story-level" class="hidden">
+                <div class="story-box">
+                    <p id="story-text-display"></p>
+                </div>
+                <button class="btn-start-big" style="background:#8e44ad;" onclick="finishGame()">📸 Tomar Foto</button>
+            </div>
+
+            <div id="options" class="button-grid"></div>
+            
+            <div id="modal-feedback" class="modal hidden">
+                <div class="modal-content">
+                    <img id="modal-img" src="" class="feedback-img">
+                    <video id="modal-video" width="100%" class="hidden" controls>
+                        <source src="kpop.mp4" type="video/mp4">
+                    </video>
+                    <h3 id="modal-text"></h3>
+                    <button id="btn-modal-continuar" class="btn-start-big" onclick="closeModal()">Continuar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
